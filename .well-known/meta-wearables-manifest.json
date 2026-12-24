@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "name": "Display Pet",
+  "description": "Hatch a pet, care for it and play games.",
+  "appearance": {
+    "theme_color": "#006E92",
+    "icon": {
+      "src": "../display-icon.png",
+      "type": "monochrome"
+    }
+  }
+}

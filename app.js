@@ -1404,14 +1404,40 @@
     if (screens[id]) {
       screens[id].classList.remove('hidden');
       state.currentScreen = id;
+      if (id === 'welcome' || id === 'main' || id === 'death') state.screenHistory = [];
+      syncBackEntry();
       onScreenEnter(id);
       focusFirst(screens[id]);
     }
   }
 
+  // Display Back traverses browser history. Keep one entry while the app
+  // can go back. The app determines which step to reverse each time.
+  // Removing our entry after an on-screen return must not pop another step.
+  var releasingBack = false;
+  function syncBackEntry() {
+    if (releasingBack || !window.history || !history.pushState) return;
+    var inside = state.screenHistory.length > 0 || state.currentScreen === 'evolve';
+    var ours = history.state && history.state.displayBack === 'pet';
+    if (inside && !ours) history.pushState({ displayBack: 'pet' }, '');
+    if (!inside && ours) {
+      releasingBack = true;
+      history.back();
+    }
+  }
+
+  function onDisplayBack(event) {
+    var forward = event.state && event.state.displayBack === 'pet';
+    if (!releasingBack && !forward && (state.screenHistory.length > 0 || state.currentScreen === 'evolve')) navigateBack();
+    releasingBack = false;
+    syncBackEntry();
+  }
+
   function navigateBack() {
     if (state.miniGame) { state.miniGame.stop && state.miniGame.stop(); state.miniGame = null; }
-    if (state.screenHistory.length > 0) {
+    if (state.currentScreen === 'evolve') {
+      handleAction('evolve-continue');
+    } else if (state.screenHistory.length > 0) {
       navigateTo(state.screenHistory.pop(), { addToHistory: false });
     }
   }
@@ -2407,6 +2433,7 @@
 
   // ==================== INPUT ====================
   function setupEvents() {
+    window.addEventListener('popstate', onDisplayBack);
     document.addEventListener('click', function(e) {
       var tttCell = e.target.closest('[data-ttt]');
       if (tttCell) {
